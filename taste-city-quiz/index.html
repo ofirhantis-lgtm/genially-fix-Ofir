@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מסע בעיר הטעמים — חידון</title>
+<style>
+  :root {
+    --bg: #f6ead6;
+    --ink: #3b2416;
+    --muted: #7a5a44;
+    --brick: #9a5530;
+    --brick-dark: #6e3a1f;
+    --card: #fffaf2;
+    --line: #e6d2b5;
+    --tomato: #d9412b;
+    --good: #2e8b57;
+    --good-bg: #e2f3e7;
+    --bad: #c0392b;
+    --bad-bg: #fbe6e2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(rgba(154, 85, 48, .08) 1px, transparent 1px);
+    background-size: 18px 18px;
+    color: var(--ink);
+    font-family: Arial, "Segoe UI", "Noto Sans Hebrew", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 14px; min-height: 100vh;
+  }
+  .card {
+    width: min(100%, 860px);
+    background: var(--card); border-radius: 24px;
+    border: 3px solid var(--line);
+    box-shadow: 0 8px 28px rgba(80, 40, 15, .15);
+    padding: clamp(16px, 3.5vw, 28px);
+  }
+  .hidden { display: none !important; }
+
+  /* מסך פתיחה ומסך סיום */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: center; }
+  .hero img.cover { width: 100%; border-radius: 18px; display: block; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .hero .text { text-align: center; }
+  h1 { margin: 0 0 6px; font-size: clamp(30px, 6vw, 46px); color: var(--brick-dark); line-height: 1.3; }
+  .sub { margin: 0 0 14px; font-size: clamp(19px, 3.4vw, 24px); color: var(--muted); line-height: 1.6; }
+  .friends { width: min(100%, 300px); display: block; margin: 4px auto 14px; }
+
+  /* מסך שאלה */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .count { font-size: clamp(16px, 2.6vw, 19px); color: var(--muted); font-weight: 700; }
+  .stars { font-size: clamp(17px, 2.8vw, 20px); font-weight: 700; color: var(--brick-dark); }
+  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--tomato); border-radius: 99px; transition: width .3s; }
+  .qgrid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .qimg { width: 100%; aspect-ratio: 330 / 420; object-fit: cover; border-radius: 18px; display: block; box-shadow: 0 4px 14px rgba(0,0,0,.16); }
+  h2 { margin: 0 0 16px; font-size: clamp(23px, 4.2vw, 31px); line-height: 1.55; }
+  .options { display: grid; gap: 12px; }
+  .opt {
+    font: inherit; font-size: clamp(20px, 3.6vw, 25px); text-align: right; line-height: 1.55;
+    background: #fff; color: var(--ink);
+    border: 3px solid var(--line); border-radius: 16px;
+    padding: 12px 16px; cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--brick); background: #fff3e3; }
+  .opt:active:not(:disabled) { transform: scale(.98); }
+  .opt:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
+  .opt:disabled { cursor: default; }
+  .opt.correct { border-color: var(--good); background: var(--good-bg); font-weight: 700; }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt.correct::before { content: "✓ "; color: var(--good); }
+  .opt.wrong::before { content: "✗ "; color: var(--bad); }
+  .feedback {
+    margin-top: 14px; padding: 12px 16px; border-radius: 16px;
+    font-size: clamp(19px, 3.2vw, 22px); line-height: 1.6; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-bg); }
+  .feedback.bad { background: var(--bad-bg); }
+  .feedback b { display: block; margin-bottom: 2px; }
+  .feedback p { margin: 0; }
+  .actions { display: flex; justify-content: center; margin-top: 18px; }
+  .btn {
+    font: inherit; font-size: clamp(21px, 3.6vw, 25px); font-weight: 700;
+    background: var(--brick); color: #fff; border: 0; border-radius: 999px;
+    padding: 12px 40px; cursor: pointer; box-shadow: 0 4px 0 var(--brick-dark);
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--brick-dark); }
+  .btn:focus-visible { outline: 3px solid var(--brick-dark); outline-offset: 3px; }
+  .big { font-size: clamp(46px, 10vw, 68px); font-weight: 800; color: var(--brick-dark); margin: 4px 0; }
+  .starrow { font-size: clamp(24px, 5vw, 34px); letter-spacing: 2px; margin: 2px 0 8px; }
+
+  @media (max-width: 640px) {
+    .hero { grid-template-columns: 1fr; gap: 12px; }
+    .hero img.cover { max-height: 260px; object-fit: cover; object-position: top; }
+    .qgrid { grid-template-columns: 1fr; gap: 12px; }
+    .qimg { aspect-ratio: auto; height: 170px; object-position: center 30%; }
+  }
+</style>
+</head>
+<body>
+<main class="card" aria-live="polite">
+
+  <section id="start" class="hero">
+    <img class="cover" src="img/gate.jpg" alt="שַׁעַר עִיר הַטְּעָמִים, וּלְיָדוֹ עַגְבָנִיָּה, שׁוּם וְחֻמּוּס">
+    <div class="text">
+      <h1>מַסָּע בְּעִיר הַטְּעָמִים</h1>
+      <p class="sub">חִידוֹן עַל הַסִּפּוּר<br>10 שְׁאֵלוֹת</p>
+      <img class="friends" src="img/friends.png" alt="עַגְבָנִינָה, שׁוּמִי וְחֻמְסִי">
+      <div class="actions"><button class="btn" id="go" type="button">מַתְחִילִים!</button></div>
+    </div>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <div class="top">
+      <span class="count" id="count"></span>
+      <span class="stars" id="stars"></span>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="qgrid">
+      <img class="qimg" id="qimg" src="" alt="">
+      <div>
+        <h2 id="q"></h2>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="actions"><button class="btn hidden" id="next" type="button">לַשְּׁאֵלָה הַבָּאָה</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="hero hidden">
+    <img class="cover" src="img/feast.jpg" alt="הַחֲבֵרִים יוֹשְׁבִים לְשֻׁלְחָן גָּדוֹל וּמָלֵא מַטְעַמִּים">
+    <div class="text">
+      <h1>סִיַּמְתֶּם!</h1>
+      <div class="big" id="final"></div>
+      <div class="starrow" id="starrow" aria-hidden="true"></div>
+      <p class="sub" id="msg"></p>
+      <div class="actions"><button class="btn" id="again" type="button">מְשַׂחֲקִים שׁוּב</button></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // ===== השאלות: התשובה הנכונה היא תמיד הראשונה ברשימה (הסדר מעורבב במסך) =====
+  // img = האיור שמוצג ליד השאלה (מתיקיית img), why = ההסבר שמופיע אחרי התשובה.
+  var QUESTIONS = [
+    {
+      img: "knife.jpg", alt: "גְּבֶרֶת סַכִּין לְיַד הַדֶּלֶת הָרִאשׁוֹנָה",
+      q: "מָה עָשְׂתָה גְּבֶרֶת סַכִּין לְעַגְבָנִינָה?",
+      a: ["חָתְכָה אוֹתָהּ לְקֻבִּיּוֹת קְטַנּוֹת", "טָחֲנָה אוֹתָהּ לְמִמְרָח חָלָק", "מָעֲכָה אוֹתָהּ עַד שֶׁיָּצָא רֵיחַ חָזָק"],
+      why: "גְּבֶרֶת סַכִּין אָמְרָה: \"אֶצְלִי עוֹשִׂים חִתּוּךְ\", וְחָתְכָה אֶת עַגְבָנִינָה לְקֻבִּיּוֹת קְטַנּוֹת."
+    },
+    {
+      img: "tomato.jpg", alt: "עַגְבָנִינָה וְקֻבִּיּוֹת עַגְבָנִיָּה קְטַנּוֹת",
+      q: "לָמָּה טוֹב לַחְתֹּךְ עַגְבָנִיָּה לְקֻבִּיּוֹת קְטַנּוֹת?",
+      a: ["כִּי הִיא מִתְבַּשֶּׁלֶת מַהֵר וְנִשְׁאָרוֹת חֲתִיכוֹת בַּפֶּה", "כִּי כָּךְ הִיא נִהְיֵית מְתוּקָה יוֹתֵר", "כִּי כָּךְ הִיא נִהְיֵית מִמְרָח חָלָק"],
+      why: "גְּבֶרֶת סַכִּין הִסְבִּירָה: בְּקֻבִּיּוֹת קְטַנּוֹת מִתְבַּשְּׁלִים אָחִיד וּמַהֵר, וְהַחֲתִיכוֹת נִשְׁאָרוֹת כֵּיפִיּוֹת בַּפֶּה."
+    },
+    {
+      img: "mortar.jpg", alt: "עֱלִי וּמַכְתֵּשׁ לְיַד הַדֶּלֶת הַשְּׁנִיָּה, וְשׁוּמִי",
+      q: "בְּמָה רִסְּקוּ אֶת שׁוּמִי?",
+      a: ["בַּעֱלִי וּמַכְתֵּשׁ", "בְּסַכִּין", "בְּמַטְחֵנָה"],
+      why: "בַּדֶּלֶת הַשְּׁנִיָּה חִכָּה עֱלִי וּמַכְתֵּשׁ. הוּא לוֹחֵץ וּמוֹעֵךְ, וְכָךְ מְרַסְּקִים."
+    },
+    {
+      img: "mortar.jpg", alt: "עֱלִי וּמַכְתֵּשׁ לְיַד הַדֶּלֶת הַשְּׁנִיָּה, וְשׁוּמִי",
+      q: "מָה קָרָה כְּשֶׁרִסְּקוּ אֶת הַשּׁוּם?",
+      a: ["רֵיחַ שׁוּם חָזָק מִלֵּא אֶת כָּל הָרְחוֹב", "הַשּׁוּם נִהְיָה מָתוֹק", "לַשּׁוּם לֹא הָיָה בִּכְלָל רֵיחַ"],
+      why: "אַחֲרֵי כַּמָּה מְעִיכוֹת עֲדִינוֹת, רֵיחַ שׁוּם חָזָק מִלֵּא אֶת כָּל הָרְחוֹב."
+    },
+    {
+      img: "hummus.jpg", alt: "חֻמְסִי בְּתוֹךְ קְעָרָה שֶׁל מִמְרָח חֻמּוּס",
+      q: "מָה יָצָא מֵחֻמְסִי אַחֲרֵי הַמַּטְחֵנָה?",
+      a: ["מִמְרָח חָלָק", "קֻבִּיּוֹת קְטַנּוֹת", "חֲתִיכוֹת גְּדוֹלוֹת"],
+      why: "חֻמְסִי נוֹלַד מֵחָדָשׁ כְּמִמְרָח קְרֵמִי וְחָלָק."
+    },
+    {
+      img: "hummus.jpg", alt: "חֻמְסִי בְּתוֹךְ קְעָרָה שֶׁל מִמְרָח חֻמּוּס",
+      q: "אִם רוֹצִים מִמְרָח חָלָק לִמְרֹחַ עַל לֶחֶם, מָה עוֹשִׂים?",
+      a: ["טוֹחֲנִים", "חוֹתְכִים", "מְרַסְּקִים"],
+      why: "הַחֲבֵרִים לָמְדוּ: אִם רוֹצִים מְרִיחָה חֲלָקָה וּנְעִימָה, בּוֹחֲרִים בִּטְחִינָה."
+    },
+    {
+      img: "feast.jpg", alt: "הַחֲבֵרִים יוֹשְׁבִים לְשֻׁלְחָן גָּדוֹל וּמָלֵא מַטְעַמִּים",
+      q: "מָה לָמְדוּ הַחֲבֵרִים בְּסוֹף הַסִּפּוּר?",
+      a: ["שֶׁהַצּוּרָה וְהַגֹּדֶל מְשַׁנִּים אֶת הַטַּעַם, הָרֵיחַ וּזְמַן הַבִּשּׁוּל", "שֶׁתָּמִיד צָרִיךְ לַחְתֹּךְ אֶת הָאֹכֶל", "שֶׁאֹכֶל צָרִיךְ לְהִשָּׁאֵר שָׁלֵם"],
+      why: "צוּרָה וְגֹדֶל מַשְׁפִּיעִים עַל זְמַן הַבִּשּׁוּל, עַל הַטַּעַם וְעַל הָרֵיחַ. אֵין דֶּרֶךְ \"נְכוֹנָה\" אַחַת, יֵשׁ מַטָּרָה."
+    },
+    {
+      img: "mortar.jpg", alt: "עֱלִי וּמַכְתֵּשׁ לְיַד הַדֶּלֶת הַשְּׁנִיָּה, וְשׁוּמִי",
+      q: "לָמָּה לְשׁוּם מְרֻסָּק יֵשׁ רֵיחַ חָזָק?",
+      a: ["כִּי כְּשֶׁמּוֹעֲכִים אוֹתוֹ יוֹצְאִים מִמֶּנּוּ נוֹזְלִים וּשְׁמָנִים עִם רֵיחַ", "כִּי מוֹסִיפִים לוֹ תַּבְלִינִים", "כִּי חוֹתְכִים אוֹתוֹ לְקֻבִּיּוֹת"],
+      why: "עֱלִי וּמַכְתֵּשׁ הִסְבִּיר: \"אֲנִי לוֹחֵץ וּמוֹעֵךְ, וּמְשַׁחְרֵר מִתּוֹכְךָ נוֹזְלִים וּשְׁמָנִים רֵיחָנִיִּים.\""
+    },
+    {
+      img: "grinder.jpg", alt: "הַמַּטְחֵנָה לְיַד הַדֶּלֶת הַשְּׁלִישִׁית, וְחֻמְסִי",
+      q: "מָה הוֹסִיפוּ לְחֻמְסִי בַּמַּטְחֵנָה?",
+      a: ["מַיִם קָרִים, לִימוֹן וּטְחִינָה", "שֶׁמֶן זַיִת וּמֶלַח", "חָלָב וְסֻכָּר"],
+      why: "טִפַּת מַיִם קָרִים, טִפַּת לִימוֹן וּקְצָת טְחִינָה, וְהוֹפּ! חֻמְסִי נִהְיָה מִמְרָח."
+    },
+    {
+      img: "square.jpg", alt: "שְׁלֹשֶׁת הַחֲבֵרִים בְּכִכַּר הָעִיר",
+      q: "אִם רוֹצִים שֶׁלָּאֹכֶל יִהְיוּ טַעַם וְרֵיחַ חֲזָקִים, מָה עוֹשִׂים?",
+      a: ["מְרַסְּקִים", "חוֹתְכִים", "טוֹחֲנִים"],
+      why: "הַחֲבֵרִים לָמְדוּ: אִם רוֹצִים טַעַם וְרֵיחַ חֲזָקִים, בּוֹחֲרִים בְּרִסּוּק."
+    }
+  ];
+
+  var order = [], current = 0, score = 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  // טעינה מוקדמת של האיורים, כדי שלא יהבהבו במעבר בין שאלות
+  QUESTIONS.forEach(function (item) { var im = new Image(); im.src = "img/" + item.img; });
+
+  function start() {
+    order = shuffle(QUESTIONS.map(function (_, i) { return i; }));
+    current = 0; score = 0;
+    $("start").classList.add("hidden"); $("end").classList.add("hidden"); $("quiz").classList.remove("hidden");
+    show();
+  }
+
+  function show() {
+    var item = QUESTIONS[order[current]];
+    $("count").textContent = "שְׁאֵלָה " + (current + 1) + " מִתּוֹךְ " + QUESTIONS.length;
+    $("stars").textContent = "⭐ " + score;
+    $("bar").style.width = (current / QUESTIONS.length * 100) + "%";
+    $("qimg").src = "img/" + item.img; $("qimg").alt = item.alt;
+    $("q").textContent = item.q;
+    var box = $("options"); box.innerHTML = "";
+    shuffle(item.a.map(function (text, i) { return { text: text, right: i === 0 }; })).forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.textContent = o.text;
+      b.dataset.right = o.right ? "1" : "";
+      b.addEventListener("click", function () { answer(b, item); });
+      box.appendChild(b);
+    });
+    var fb = $("feedback"); fb.className = "feedback"; fb.innerHTML = "";
+    $("next").classList.add("hidden");
+    window.scrollTo({ top: 0 });
+  }
+
+  function para(text) { var p = document.createElement("p"); p.textContent = text; return p; }
+
+  function answer(btn, item) {
+    var right = btn.dataset.right === "1";
+    if (right) score++;
+    Array.prototype.forEach.call($("options").children, function (b) {
+      b.disabled = true;
+      if (b.dataset.right === "1") b.classList.add("correct");
+    });
+    if (!right) btn.classList.add("wrong");
+    $("stars").textContent = "⭐ " + score;
+    var fb = $("feedback");
+    fb.className = "feedback show " + (right ? "good" : "bad");
+    fb.innerHTML = "";
+    var head = document.createElement("b");
+    head.textContent = right ? "כָּל הַכָּבוֹד!" : "לֹא בְּדִיּוּק. הַתְּשׁוּבָה הַנְּכוֹנָה: " + item.a[0];
+    fb.appendChild(head);
+    fb.appendChild(para(item.why));
+    var next = $("next");
+    next.textContent = current === QUESTIONS.length - 1 ? "לַתּוֹצָאָה" : "לַשְּׁאֵלָה הַבָּאָה";
+    next.classList.remove("hidden");
+    next.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function nextQ() {
+    current++;
+    if (current < QUESTIONS.length) { show(); return; }
+    $("bar").style.width = "100%";
+    $("quiz").classList.add("hidden"); $("end").classList.remove("hidden");
+    $("final").textContent = score + " / " + QUESTIONS.length;
+    $("starrow").textContent = new Array(score + 1).join("⭐");
+    var p = score / QUESTIONS.length;
+    $("msg").textContent = p === 1 ? "מֻשְׁלָם! אַתֶּם שֵׁפִים אֲמִתִּיִּים!"
+      : p >= 0.7 ? "יָפֶה מְאוֹד! הֲבַנְתֶּם אֶת הַסִּפּוּר."
+      : "כְּדַאי לִצְפּוֹת שׁוּב בַּסִּפּוּר, וּלְנַסּוֹת שׁוּב!";
+    window.scrollTo({ top: 0 });
+  }
+
+  $("go").addEventListener("click", start);
+  $("next").addEventListener("click", nextQ);
+  $("again").addEventListener("click", start);
+</script>
+</body>
+</html>
