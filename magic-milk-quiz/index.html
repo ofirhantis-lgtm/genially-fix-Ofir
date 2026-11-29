@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חידון חלב הקסם הצבעוני</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --ink: #1d2433;
+    --muted: #586379;
+    --accent: #6a3fc8;
+    --accent-dark: #4b2a92;
+    --card: #ffffff;
+    --line: #e3e7f0;
+    --good: #2e8b57;
+    --good-bg: #e3f4e9;
+    --bad: #c0392b;
+    --bad-bg: #fbe9e7;
+    --hint-bg: #fff6d6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; min-height: 100vh;
+  }
+  .card {
+    width: min(100%, 720px);
+    background: var(--card); border-radius: 20px;
+    box-shadow: 0 6px 24px rgba(31, 36, 51, .10);
+    padding: clamp(18px, 4vw, 32px);
+    position: relative; overflow: hidden;
+  }
+  /* פס צבעים בראש הכרטיס — כמו טיפות הצבע בחלב */
+  .card::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 8px;
+    background: linear-gradient(90deg, #e63946, #f4a261, #ffd23f, #2a9d8f, #3a86ff, #8338ec);
+  }
+  .drops { display: flex; justify-content: center; gap: 10px; margin: 6px 0 14px; }
+  .drops span { width: 22px; height: 22px; border-radius: 50%; display: block; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .count { font-size: clamp(14px, 2.2vw, 16px); color: var(--muted); font-weight: 600; }
+  .score { font-size: clamp(14px, 2.2vw, 16px); color: var(--accent-dark); font-weight: 700; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 20px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  h1 { margin: 0 0 8px; font-size: clamp(24px, 4.4vw, 34px); text-align: center; }
+  h2 { margin: 0 0 18px; font-size: clamp(20px, 3.6vw, 27px); line-height: 1.4; }
+  p.lead { margin: 0 0 22px; text-align: center; font-size: clamp(16px, 2.6vw, 19px); color: var(--muted); line-height: 1.5; }
+  .options { display: grid; gap: 10px; }
+  .opt {
+    font: inherit; font-size: clamp(17px, 2.8vw, 20px); text-align: right;
+    background: #f8f9fc; color: var(--ink);
+    border: 2px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; cursor: pointer; line-height: 1.35;
+    transition: border-color .15s, background .15s;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: #f1ecfb; }
+  .opt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .opt:disabled { cursor: default; }
+  .opt.correct { border-color: var(--good); background: var(--good-bg); font-weight: 700; }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt.correct::before { content: "✓ "; color: var(--good); }
+  .opt.wrong::before { content: "✗ "; color: var(--bad); }
+  .hint-row { display: flex; justify-content: flex-start; margin-top: 12px; }
+  .hint-btn {
+    font: inherit; font-size: clamp(15px, 2.4vw, 17px); font-weight: 600;
+    background: transparent; color: var(--accent-dark);
+    border: 2px dashed var(--accent); border-radius: 999px;
+    padding: 6px 18px; cursor: pointer;
+  }
+  .hint-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .hint {
+    margin-top: 10px; padding: 12px 16px; border-radius: 14px; background: var(--hint-bg);
+    font-size: clamp(16px, 2.6vw, 18px); line-height: 1.5;
+  }
+  .feedback {
+    margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+    font-size: clamp(16px, 2.6vw, 18px); line-height: 1.5; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.good { background: var(--good-bg); }
+  .feedback.bad { background: var(--bad-bg); }
+  .feedback b { display: block; margin-bottom: 4px; }
+  .feedback p { margin: 0; }
+  .feedback p + p { margin-top: 8px; }
+  .actions { display: flex; justify-content: center; margin-top: 20px; }
+  .btn {
+    font: inherit; font-size: clamp(18px, 3vw, 21px); font-weight: 700;
+    background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+    padding: 12px 38px; cursor: pointer; box-shadow: 0 3px 0 var(--accent-dark);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-dark); }
+  .btn:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 3px; }
+  .hidden { display: none !important; }
+  .final { text-align: center; }
+  .big { font-size: clamp(44px, 9vw, 64px); font-weight: 800; color: var(--accent-dark); margin: 6px 0; }
+</style>
+</head>
+<body>
+<main class="card" aria-live="polite">
+
+  <section id="start" class="final">
+    <div class="drops" aria-hidden="true">
+      <span style="background:#e63946"></span><span style="background:#ffd23f"></span><span style="background:#2a9d8f"></span><span style="background:#3a86ff"></span><span style="background:#8338ec"></span>
+    </div>
+    <h1>חידון חלב הקסם הצבעוני</h1>
+    <p class="lead">מה בעצם קורה בניסוי? בחנו את עצמכם.<br>5 שאלות על מתח פנים, חלב, צבע וסבון.</p>
+    <div class="actions"><button class="btn" id="go" type="button">מתחילים!</button></div>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <div class="top">
+      <span class="count" id="count"></span>
+      <span class="score" id="score"></span>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <h2 id="q"></h2>
+    <div class="options" id="options"></div>
+    <div class="hint-row" id="hintRow"><button class="hint-btn" id="hintBtn" type="button">צריכים רמז?</button></div>
+    <div class="hint hidden" id="hint"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions"><button class="btn hidden" id="next" type="button">לשאלה הבאה</button></div>
+  </section>
+
+  <section id="end" class="final hidden">
+    <h1>סיימתם!</h1>
+    <div class="big" id="final"></div>
+    <p class="lead" id="msg"></p>
+    <div class="actions"><button class="btn" id="again" type="button">משחקים שוב</button></div>
+  </section>
+
+</main>
+
+<script>
+  // ===== השאלות: התשובה הנכונה היא תמיד הראשונה ברשימה (הסדר מעורבב במסך) =====
+  // לכל תשובה יש הסבר משלה (why), ולכל שאלה יש רמז (hint).
+  var QUESTIONS = [
+    {
+      "q": "על פי המאמר, מהי הסיבה העיקרית להיווצרות \"מתח פנים\" בנוזלים?",
+      "a": [
+        {
+          "t": "כוחות משיכה בין חלקיקי הנוזל, הגורמים לחוסר איזון בכוחות על פני השטח.",
+          "why": "המאמר מסביר כי המשיכה בין החלקיקים וחוסר האיזון בשכבה העליונה הם שיוצרים את הקרום הדקיק."
+        },
+        {
+          "t": "קרום בלתי נראה הנוצר מחלקיקים חיצוניים כמו אבק.",
+          "why": "מתח הפנים הוא תכונה פנימית של הנוזל עצמו ואינו נוצר מגורמים חיצוניים."
+        },
+        {
+          "t": "התגובה הכימית של הנוזל עם האוויר שסביבו.",
+          "why": "התופעה היא פיזיקלית וקשורה לכוחות בין מולקולריים, לא לתגובה כימית עם האוויר."
+        },
+        {
+          "t": "הלחץ האטמוספירי הלוחץ על פני הנוזל ודוחס אותם.",
+          "why": "אף שהלחץ האטמוספירי קיים, המאמר מייחס את יצירת מתח הפנים לכוחות המשיכה הפנימיים של הנוזל."
+        }
+      ],
+      "hint": "חשבו על האופן שבו חלקיקי הנוזל מתנהגים זה כלפי זה, במיוחד אלה שנמצאים על פני השטח."
+    },
+    {
+      "q": "מדוע צבעי המאכל שמוסיפים לחלב בתחילת הניסוי אינם שוקעים מיד?",
+      "a": [
+        {
+          "t": "מכיוון שהם מונחים על קרום מתח הפנים של המים, המהווים את רוב הרכב החלב.",
+          "why": "הטקסט מסביר שהחלב מורכב בעיקר ממים, ומתח הפנים של המים הוא שמאפשר לצבעים לצוף עליו."
+        },
+        {
+          "t": "מפני שהשומן והחלבונים בחלב יוצרים שכבה צמיגית המונעת שקיעה.",
+          "why": "בעוד ששומן וחלבונים קיימים, הסיבה המרכזית המוצגת בטקסט לציפה הראשונית היא מתח הפנים של המים."
+        },
+        {
+          "t": "כי צבעי המאכל קלים יותר מהאוויר ולכן הם תמיד צפים.",
+          "why": "צבעי המאכל אינם קלים מהאוויר; ציפתם קשורה לתכונות הנוזל שעליו הם מונחים."
+        },
+        {
+          "t": "הטמפרטורה הקרה של החלב גורמת לצבע לקפוא על פני השטח.",
+          "why": "הניסוי עובד גם בחלב בטמפרטורת החדר; הציפה אינה תלויה בקיפאון."
+        }
+      ],
+      "hint": "היזכרו מהו המרכיב העיקרי בחלב ואיזו תכונה של מרכיב זה מאפשרת לחפצים קלים לצוף."
+    },
+    {
+      "q": "מהי הפעולה הראשונה שהסבון מבצע כאשר הוא בא במגע עם פני החלב?",
+      "a": [
+        {
+          "t": "הוא מתפשט על פני הנוזל ו\"דוחף\" את קרום מתח הפנים הקיים ואת הצבעים שעליו.",
+          "why": "המאמר מתאר כיצד הסבון מתפשט ויוצר קרום חדש, מה שגורם לתנועת הצבעים הרחק מנקודת המגע."
+        },
+        {
+          "t": "הוא שוקע ישירות לתחתית הקערה ומתחיל להמיס את החלבונים.",
+          "why": "הפעולה הראשונית של הסבון מתרחשת על פני השטח, לא בתחתית הקערה."
+        },
+        {
+          "t": "הוא מתערבב באופן מיידי עם צבעי המאכל ויוצר צבע אחיד.",
+          "why": "לפני הערבוב, הסבון גורם לתנועה ברורה על פני השטח שדוחפת את הצבעים."
+        },
+        {
+          "t": "הוא גורם לחלב לרתוח בנקודת המגע עקב תגובה כימית חזקה.",
+          "why": "התגובה בין סבון לחלב אינה מייצרת חום מספיק כדי לגרום לרתיחה."
+        }
+      ],
+      "hint": "הטקסט משתמש באנלוגיה של סיכה שדוקרת יריעת גומי כדי לתאר את התהליך."
+    },
+    {
+      "q": "כיצד אחוז השומן בחלב משפיע על התגובה עם הסבון?",
+      "a": [
+        {
+          "t": "ככל שיש יותר שומן, כך נוצרות יותר מערבולות ותנועה, כי מולקולות הסבון נמשכות לשומנים.",
+          "why": "על פי הטקסט, האינטראקציה בין הסבון לשומן היא שיוצרת את המערבולות, ולכן כמות השומן משפיעה על עוצמת התופעה."
+        },
+        {
+          "t": "לאחוז השומן אין כל השפעה, התגובה מתרחשת רק עם המים שבחלב.",
+          "why": "המאמר מציין במפורש שלשומן יש תפקיד חשוב בתגובה עם הסבון."
+        },
+        {
+          "t": "אחוז שומן גבוה מונע מהסבון להתפשט על פני החלב.",
+          "why": "ההפך הוא הנכון; השומן מאפשר תגובה נוספת ומורכבת יותר עם הסבון, לא מונע אותה."
+        },
+        {
+          "t": "אחוז שומן נמוך גורם לצבעים להתפשט מהר יותר אך ללא מערבולות.",
+          "why": "המערבולות הן חלק מרכזי בתגובה עם השומן. פחות שומן יביא לפחות מערבולות, לאו דווקא לתגובה מהירה יותר."
+        }
+      ],
+      "hint": "חשבו על הקשר הנוסף שנוצר בין הסבון לאחד ממרכיבי החלב, קשר שאינו קיים במים בלבד."
+    },
+    {
+      "q": "מה יקרה, על פי המאמר, אם נמשיך להוסיף סבון לחלב בנקודות רבות ושונות?",
+      "a": [
+        {
+          "t": "בסופו של דבר, התגובה תיפסק כי כל פני השטח יתכסו בסבון וכל השומנים יגיבו.",
+          "why": "המאמר מסביר שכאשר פני השטח מתכסים בסבון וכל השומנים 'נדבקו' אליו, הוספת סבון נוסף לא תיצור אפקט נראה לעין."
+        },
+        {
+          "t": "התגובה תלך ותתחזק עם כל הוספה של סבון.",
+          "why": "התגובה תלויה בכמות השומן הזמין; לאחר שכולו יגיב, לא תהיה תגובה נוספת."
+        },
+        {
+          "t": "כל פני החלב יהפכו לשקופים לחלוטין.",
+          "why": "רק הקרום העליון הופך לקרום סבון שקוף, החלב שמתחתיו נשאר לבן ואטום."
+        },
+        {
+          "t": "צבעי המאכל ייפרדו מהחלב ויצופו כשכבה נפרדת.",
+          "why": "הצבעים מתערבבים בנוזל כתוצאה מהתנועה, הם אינם נפרדים ממנו."
+        }
+      ],
+      "hint": "חישבו על כך שלניסוי יש כמות מוגבלת של \"דלק\" לתגובה. מה קורה כשהוא נגמר?"
+    }
+  ];
+
+  var order = [], current = 0, score = 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  function start() {
+    order = shuffle(QUESTIONS.map(function (_, i) { return i; }));
+    current = 0; score = 0;
+    $("start").classList.add("hidden"); $("end").classList.add("hidden"); $("quiz").classList.remove("hidden");
+    show();
+  }
+
+  function show() {
+    var item = QUESTIONS[order[current]];
+    $("count").textContent = "שאלה " + (current + 1) + " מתוך " + QUESTIONS.length;
+    $("score").textContent = "נקודות: " + score;
+    $("bar").style.width = (current / QUESTIONS.length * 100) + "%";
+    $("q").textContent = item.q;
+    var box = $("options"); box.innerHTML = "";
+    shuffle(item.a.map(function (o, i) { return { text: o.t, why: o.why, right: i === 0 }; })).forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.textContent = o.text;
+      b.dataset.right = o.right ? "1" : "";
+      b.addEventListener("click", function () { answer(b, o, item); });
+      box.appendChild(b);
+    });
+    $("hintRow").classList.remove("hidden");
+    $("hint").classList.add("hidden"); $("hint").textContent = item.hint;
+    var fb = $("feedback"); fb.className = "feedback"; fb.innerHTML = "";
+    $("next").classList.add("hidden");
+    var first = box.querySelector(".opt"); if (first) first.focus({ preventScroll: true });
+  }
+
+  function para(text) { var p = document.createElement("p"); p.textContent = text; return p; }
+
+  function answer(btn, chosen, item) {
+    var right = chosen.right;
+    if (right) score++;
+    Array.prototype.forEach.call($("options").children, function (b) {
+      b.disabled = true;
+      if (b.dataset.right === "1") b.classList.add("correct");
+    });
+    if (!right) btn.classList.add("wrong");
+    $("score").textContent = "נקודות: " + score;
+    $("hintRow").classList.add("hidden"); $("hint").classList.add("hidden");
+    var fb = $("feedback");
+    fb.className = "feedback show " + (right ? "good" : "bad");
+    fb.innerHTML = "";
+    var head = document.createElement("b"); head.textContent = right ? "נכון, כל הכבוד!" : "לא בדיוק...";
+    fb.appendChild(head);
+    fb.appendChild(para(chosen.why));
+    if (!right) fb.appendChild(para("התשובה הנכונה: " + item.a[0].why));
+    var next = $("next");
+    next.textContent = current === QUESTIONS.length - 1 ? "לתוצאה" : "לשאלה הבאה";
+    next.classList.remove("hidden"); next.focus({ preventScroll: true });
+  }
+
+  function nextQ() {
+    current++;
+    if (current < QUESTIONS.length) { show(); return; }
+    $("bar").style.width = "100%";
+    $("quiz").classList.add("hidden"); $("end").classList.remove("hidden");
+    $("final").textContent = score + " / " + QUESTIONS.length;
+    var p = score / QUESTIONS.length;
+    $("msg").textContent = p === 1 ? "מושלם! אתם מדענים של ממש!"
+      : p >= 0.6 ? "יפה מאוד! הבנתם את רוב הניסוי."
+      : "כדאי לצפות שוב בסרטון ובהסבר המדעי, ולנסות שוב. בהצלחה!";
+    $("again").focus({ preventScroll: true });
+  }
+
+  $("go").addEventListener("click", start);
+  $("next").addEventListener("click", nextQ);
+  $("again").addEventListener("click", start);
+  $("hintBtn").addEventListener("click", function () {
+    $("hint").classList.remove("hidden"); $("hintRow").classList.add("hidden");
+  });
+</script>
+</body>
+</html>
