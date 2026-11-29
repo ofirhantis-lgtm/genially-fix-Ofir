@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הדרך של גלית לעבודה</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --ink: #1d2433;
+    --muted: #5b6478;
+    --panel: #ffffff;
+    --bg: #eef1f6;
+    --accent: #2f6fdf;
+    --green: #2e9d4f;
+    --orange: #f0a020;
+    --red: #e0412f;
+    --darkred: #8e1b14;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+  }
+  header {
+    background: var(--panel);
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    padding: 8px 12px 6px;
+    z-index: 2;
+  }
+  h1 { margin: 0 0 6px; font-size: clamp(17px, 2.4vw, 22px); text-align: center; }
+  .clocks { display: flex; gap: 8px; justify-content: center; }
+  .clock {
+    flex: 1 1 0; max-width: 220px;
+    background: var(--bg); border-radius: 10px;
+    padding: 4px 6px; text-align: center;
+  }
+  .clock .lbl { font-size: clamp(11px, 1.6vw, 14px); color: var(--muted); }
+  .clock .val {
+    font-size: clamp(22px, 4.2vw, 34px); font-weight: 700;
+    font-variant-numeric: tabular-nums; direction: ltr; line-height: 1.15;
+  }
+  #eta .val { transition: color .3s; }
+  #eta.late .val { color: var(--red); }
+  #status {
+    margin: 6px auto 0; max-width: 760px; min-height: 2.6em;
+    font-size: clamp(13px, 1.9vw, 16px); text-align: center; line-height: 1.3;
+  }
+  main { position: relative; flex: 1 1 auto; min-height: 220px; }
+  #map { position: absolute; inset: 0; }
+  .controls {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; z-index: 500;
+  }
+  button {
+    font: inherit; font-size: clamp(14px, 2vw, 17px); font-weight: 600;
+    border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer;
+    background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    white-space: nowrap;
+  }
+  button.secondary { background: #fff; color: var(--ink); }
+  button:focus-visible { outline: 3px solid #ffcf4a; outline-offset: 2px; }
+  .legend {
+    position: absolute; top: 10px; right: 10px; z-index: 500;
+    background: rgba(255,255,255,.93); border-radius: 8px; padding: 6px 9px;
+    font-size: 12px; box-shadow: 0 1px 5px rgba(0,0,0,.2); line-height: 1.6;
+  }
+  .legend i { display: inline-block; width: 18px; height: 5px; border-radius: 3px; margin-left: 6px; vertical-align: middle; }
+  .car { transition: none; }
+  .car svg { display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .pin {
+    background: #fff; border: 2px solid var(--ink); border-radius: 8px;
+    padding: 1px 6px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,.3); transform: translate(-50%, -130%);
+    position: absolute; left: 0; top: 0;
+  }
+  .summary {
+    position: absolute; inset: 0; z-index: 600; display: none;
+    align-items: center; justify-content: center; background: rgba(20,25,40,.45);
+  }
+  .summary.show { display: flex; }
+  .card {
+    background: #fff; border-radius: 14px; padding: 18px 22px; max-width: 420px; margin: 12px;
+    text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.3);
+  }
+  .card h2 { margin: 0 0 8px; font-size: 21px; }
+  .card p { margin: 6px 0; font-size: 16px; line-height: 1.4; }
+  .card .big { font-size: 26px; font-weight: 700; direction: ltr; display: inline-block; }
+  .card button { margin-top: 10px; }
+  @media (max-width: 520px) {
+    .legend { font-size: 11px; padding: 4px 7px; }
+    button { padding: 8px 13px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>הדרך של גלית לעבודה — מצפון תל אביב לאזור התעשייה בחולון</h1>
+  <div class="clocks">
+    <div class="clock"><div class="lbl">שעת יציאה</div><div class="val" id="dep">07:30</div></div>
+    <div class="clock"><div class="lbl">זמן על הכביש</div><div class="val" id="onroad">0:00</div></div>
+    <div class="clock" id="eta"><div class="lbl">הגעה משוערת</div><div class="val" id="etaVal">--:--</div></div>
+  </div>
+  <div id="status">לחצו על "יוצאים לדרך" כדי לנסוע עם גלית.</div>
+</header>
+<main>
+  <div id="map" aria-label="מפת המסלול של גלית"></div>
+  <div class="legend" aria-hidden="true">
+    <div><i style="background:var(--green)"></i>זורם</div>
+    <div><i style="background:var(--orange)"></i>איטי</div>
+    <div><i style="background:var(--red)"></i>פקק</div>
+    <div><i style="background:var(--darkred)"></i>פקק כבד</div>
+  </div>
+  <div class="controls">
+    <button id="play">▶ יוצאים לדרך</button>
+    <button id="reset" class="secondary">↺ מההתחלה</button>
+  </div>
+  <div class="summary" id="summary" role="dialog" aria-live="polite">
+    <div class="card">
+      <h2>גלית הגיעה לעבודה</h2>
+      <p>שעת הגעה: <span class="big" id="sumArr">08:45</span></p>
+      <p id="sumText"></p>
+      <button id="again">↺ לנסוע שוב</button>
+    </div>
+  </div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ===== הגדרות שאפשר לשנות =====
+const START_MIN = 7 * 60 + 30;   // שעת יציאה: 07:30
+const PLAN_SPEED_KMH = 30;       // לפי המהירות הזאת מחושבת "הגעה משוערת" בלי פקקים
+const REAL_SECONDS = 60;         // כמה שניות אמיתיות לוקחת כל הנסיעה על המסך
+// קטעי המסלול: שם, צבע עומס, כמה דקות נסיעה, הודעה, ונקודות על המפה (רוחב, אורך)
+const SEGMENTS = [
+  { name: "אבן גבירול", color: "orange", min: 18, msg: "גלית נוסעת דרומה ברחוב אבן גבירול, עוברת ליד כיכר רבין. הרבה רמזורים והתנועה איטית.",
+    c: [[32.0945,34.7835],[32.09415,34.78344],[32.09405,34.78341],[32.09399,34.7834],[32.09185,34.78293],[32.0918,34.78292],[32.0916,34.78288],[32.09084,34.78275],[32.09078,34.78274],[32.0907,34.78273],[32.09,34.78261],[32.08953,34.78253],[32.08939,34.78251],[32.08832,34.78231],[32.08813,34.78227],[32.08802,34.78225],[32.08704,34.78206],[32.08669,34.782],[32.08539,34.78175],[32.08535,34.78174],[32.08524,34.78172],[32.08512,34.78169],[32.08453,34.78157],[32.08331,34.78133],[32.08319,34.78131],[32.08309,34.7813],[32.08295,34.7813],[32.08222,34.78125],[32.08197,34.78126],[32.08172,34.78127],[32.08155,34.78127],[32.0815,34.78128],[32.0814,34.78131],[32.08135,34.78134],[32.08093,34.78135],[32.08033,34.78132],[32.0796,34.78131],[32.07954,34.78125],[32.0795,34.78123],[32.07933,34.78122],[32.07881,34.7812],[32.07853,34.7812],[32.07816,34.78121],[32.07768,34.78124],[32.07756,34.78125],[32.07724,34.7813],[32.07625,34.78146],[32.07565,34.78157],[32.07554,34.78159],[32.07486,34.78167],[32.07432,34.78172],[32.0738,34.78174],[32.0736,34.78175]] },
+  { name: "רחוב קפלן", color: "red", min: 12, msg: "רחוב קפלן לכיוון נתיבי איילון — פקק. כולם רוצים לעלות על איילון באותה שעה.",
+    c: [[32.0736,34.78175],[32.07357,34.78178],[32.07355,34.7818],[32.07353,34.78182],[32.07352,34.78186],[32.07349,34.78197],[32.07347,34.78289],[32.07346,34.78297],[32.07345,34.78303],[32.07343,34.78315],[32.07342,34.7832],[32.07342,34.78329],[32.07342,34.78337],[32.07341,34.78356],[32.07341,34.78365],[32.07341,34.78377],[32.0734,34.78465],[32.0734,34.78477],[32.07339,34.78486],[32.07339,34.78487],[32.07338,34.78493],[32.07337,34.78504],[32.07333,34.78607],[32.07333,34.78613],[32.07331,34.7871],[32.07331,34.78799],[32.07331,34.78809],[32.07331,34.78894],[32.07331,34.78905],[32.07331,34.78944],[32.07331,34.78999],[32.07331,34.79016],[32.07331,34.79055]] },
+  { name: "העלייה לאיילון", color: "red", min: 8, msg: "העלייה לנתיבי איילון. המכוניות כמעט עומדות.",
+    c: [[32.07331,34.79055],[32.07331,34.79063],[32.07331,34.79075],[32.0733,34.79109],[32.07328,34.79141],[32.07325,34.79176],[32.07322,34.792],[32.0732,34.7921],[32.07318,34.79217],[32.07316,34.79222],[32.07313,34.79227],[32.0731,34.79231],[32.07307,34.79234],[32.07304,34.79238],[32.07301,34.79241],[32.07297,34.79244],[32.07292,34.79249],[32.07286,34.79254],[32.07282,34.79257],[32.07278,34.79259],[32.07275,34.7926],[32.07271,34.79261],[32.07248,34.79261],[32.07226,34.79261],[32.07077,34.79263],[32.07056,34.79262],[32.07037,34.79262],[32.07023,34.79262],[32.0701,34.79261],[32.06996,34.7926],[32.06976,34.79257],[32.06861,34.79239]] },
+  { name: "נתיבי איילון דרום", color: "darkred", min: 24, msg: "נתיבי איילון דרום — עומס כבד. המכוניות זוחלות, פגוש אל פגוש.",
+    c: [[32.06861,34.79239],[32.06805,34.79218],[32.06793,34.79213],[32.06752,34.79196],[32.06745,34.79192],[32.06733,34.79185],[32.06721,34.79178],[32.0664,34.79125],[32.06626,34.79115],[32.06617,34.79107],[32.06609,34.79102],[32.06601,34.79095],[32.06586,34.79082],[32.06573,34.79071],[32.06561,34.7906],[32.06554,34.79053],[32.06544,34.79042],[32.06536,34.79034],[32.06527,34.79025],[32.0652,34.79016],[32.06512,34.79008],[32.06505,34.78999],[32.06486,34.78975],[32.06479,34.78966],[32.06464,34.78948],[32.06379,34.78838],[32.06367,34.78824],[32.06359,34.78815],[32.0635,34.78806],[32.06339,34.78795],[32.06328,34.78785],[32.06317,34.78775],[32.06311,34.7877],[32.06304,34.78763],[32.0629,34.78751],[32.06276,34.7874],[32.06265,34.78732],[32.06252,34.78722],[32.06239,34.78714],[32.06227,34.78706],[32.06216,34.78699],[32.062,34.7869],[32.06186,34.78681],[32.06175,34.78676],[32.06161,34.78669],[32.06151,34.78664],[32.06137,34.78657],[32.06123,34.78651],[32.06113,34.78646],[32.06101,34.78642],[32.06088,34.78637],[32.06074,34.78633],[32.06012,34.78614],[32.05952,34.78596],[32.05915,34.78585],[32.05903,34.78581],[32.05881,34.78574],[32.0577,34.7854],[32.05719,34.78525],[32.05672,34.78509],[32.05517,34.78466],[32.05469,34.78457],[32.0545,34.78453],[32.05447,34.78452],[32.05418,34.78448],[32.05374,34.78442],[32.05321,34.78439],[32.05292,34.78437],[32.05234,34.78437],[32.05141,34.7844],[32.05096,34.78441],[32.05059,34.7844],[32.05041,34.78439],[32.05035,34.78439],[32.04989,34.78433],[32.04962,34.78429],[32.04944,34.78426],[32.04925,34.78422],[32.04875,34.7841],[32.04765,34.78382],[32.04753,34.78378],[32.04738,34.78374],[32.04668,34.78354],[32.04638,34.78346],[32.04516,34.78323],[32.04478,34.78315],[32.04421,34.78298],[32.0439,34.7829],[32.04359,34.7828],[32.04341,34.78273],[32.04277,34.78244],[32.04251,34.78229],[32.04226,34.78214],[32.04202,34.78198],[32.04178,34.78181],[32.04124,34.78138],[32.04067,34.78088]] },
+  { name: "לכיוון חולון", color: "orange", min: 9, msg: "יורדים מאיילון לכיוון חולון. עדיין עומס, אבל זה זז.",
+    c: [[32.04067,34.78088],[32.04013,34.78019],[32.03999,34.78001],[32.0399,34.77989],[32.03976,34.77971],[32.03967,34.77956],[32.03955,34.77938],[32.03932,34.77894],[32.03906,34.77846],[32.039,34.77835],[32.03894,34.77826],[32.03889,34.7782],[32.03885,34.77815],[32.03877,34.77808],[32.03862,34.77795],[32.03807,34.77885],[32.03801,34.77896],[32.03786,34.77922],[32.0374,34.7801],[32.03721,34.78048],[32.03628,34.78266],[32.03522,34.78528],[32.03503,34.78576],[32.03491,34.78606],[32.03368,34.78869],[32.03275,34.79063],[32.0322,34.79165],[32.03208,34.79189],[32.03197,34.79207],[32.03184,34.79226],[32.03138,34.79303],[32.03064,34.79415],[32.03014,34.79488],[32.02962,34.79558],[32.02866,34.79682],[32.02833,34.79726],[32.02823,34.7974],[32.02817,34.79748],[32.02808,34.79759],[32.02802,34.79766],[32.02795,34.79776],[32.02767,34.7981],[32.02758,34.79822],[32.02746,34.79837],[32.02575,34.80059],[32.02511,34.80136],[32.0245,34.80199],[32.02405,34.80245],[32.02393,34.80257],[32.02385,34.80265],[32.02376,34.80275],[32.02328,34.80327],[32.02186,34.80497],[32.02144,34.80546]] },
+  { name: "רחוב המלאכה", color: "green", min: 4, msg: "אזור התעשייה של חולון. כמעט הגענו!",
+    c: [[32.02144,34.80546],[32.02131,34.80552],[32.02123,34.80556],[32.02118,34.80557],[32.02115,34.80556],[32.0211,34.80554],[32.02106,34.80551],[32.02072,34.80502],[32.02052,34.80474],[32.02017,34.80432],[32.02001,34.80413],[32.01995,34.80406],[32.01894,34.80276],[32.01868,34.80253],[32.01863,34.80246],[32.01838,34.80221],[32.01831,34.80214],[32.0181,34.80205],[32.01804,34.80203]] }
+];
+// ==============================
+
+const COLORS = { green: '#2e9d4f', orange: '#f0a020', red: '#e0412f', darkred: '#8e1b14' };
+const $ = id => document.getElementById(id);
+
+// מרחק במטרים בין שתי נקודות
+function dist(a, b) {
+  const R = 6371000, toR = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * toR, dLng = (b[1] - a[1]) * toR;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * toR) * Math.cos(b[0] * toR) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// הכנת המסלול: לכל קטע — אורך, זמן התחלה וסיום
+let totalM = 0, totalMin = 0;
+for (const s of SEGMENTS) {
+  s.cum = [0];
+  for (let i = 1; i < s.c.length; i++) s.cum.push(s.cum[i - 1] + dist(s.c[i - 1], s.c[i]));
+  s.len = s.cum[s.cum.length - 1];
+  s.m0 = totalM; s.t0 = totalMin;
+  totalM += s.len; totalMin += s.min;
+  s.t1 = totalMin;
+}
+
+// המפה
+const map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 0.1 });
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+}).addTo(map);
+
+const all = [];
+for (const s of SEGMENTS) {
+  L.polyline(s.c, { color: '#ffffff', weight: 11, opacity: .9 }).addTo(map);
+  L.polyline(s.c, { color: COLORS[s.color], weight: 7, opacity: .95 }).addTo(map);
+  all.push(...s.c);
+}
+const bounds = L.latLngBounds(all);
+function fit() { map.fitBounds(bounds, { paddingTopLeft: [24, 44], paddingBottomRight: [24, 76] }); }
+fit();
+
+function pin(latlng, text) {
+  L.marker(latlng, { interactive: false, icon: L.divIcon({ className: '', html: '<span class="pin">' + text + '</span>', iconSize: [0, 0] }) }).addTo(map);
+}
+pin(all[0], '🏠 הבית');
+pin([32.0806, 34.7815], 'כיכר רבין');
+pin(all[all.length - 1], '🏢 העבודה');
+
+// סמל הרכב (מבט מלמעלה, החזית למעלה)
+const carSvg =
+  '<svg width="26" height="44" viewBox="0 0 26 44" xmlns="http://www.w3.org/2000/svg">' +
+  '<rect x="2" y="2" width="22" height="40" rx="8" fill="#2f6fdf" stroke="#fff" stroke-width="2"/>' +
+  '<rect x="5" y="9" width="16" height="8" rx="2" fill="#cfe2ff"/>' +
+  '<rect x="5" y="29" width="16" height="6" rx="2" fill="#cfe2ff"/>' +
+  '<rect x="6" y="18" width="14" height="10" rx="2" fill="#2558b8"/>' +
+  '</svg>';
+const car = L.marker(all[0], {
+  interactive: false, zIndexOffset: 1000,
+  icon: L.divIcon({ className: 'car', html: '<div id="carRot">' + carSvg + '</div>', iconSize: [26, 44], iconAnchor: [13, 22] })
+}).addTo(map);
+
+function bearing(a, b) {
+  const dy = b[0] - a[0], dx = (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180);
+  return Math.atan2(dx, dy) * 180 / Math.PI;
+}
+
+// מיקום הרכב לפי דקה מתחילת הנסיעה
+function stateAt(min) {
+  let s = SEGMENTS[SEGMENTS.length - 1];
+  for (const x of SEGMENTS) if (min < x.t1) { s = x; break; }
+  const f = Math.min(1, Math.max(0, (min - s.t0) / s.min));
+  const target = f * s.len;
+  let i = 1;
+  while (i < s.cum.length - 1 && s.cum[i] < target) i++;
+  const a = s.c[i - 1], b = s.c[i];
+  const seg = s.cum[i] - s.cum[i - 1] || 1;
+  const k = Math.min(1, Math.max(0, (target - s.cum[i - 1]) / seg));
+  return { seg: s, pos: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], ang: bearing(a, b), done: s.m0 + target };
+}
+
+const hhmm = m => { m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const dur = m => { m = Math.round(m); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+
+const words = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; const hs = h === 0 ? '' : h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות'; const rs = r === 0 ? '' : r === 15 ? 'רבע' : r === 30 ? 'חצי' : r + ' דקות'; return hs && rs ? hs + ' ו' + rs : hs || rs; };
+
+let simMin = 0, playing = false, last = 0, lastSeg = null;
+
+function render() {
+  const st = stateAt(simMin);
+  car.setLatLng(st.pos);
+  const rot = document.getElementById('carRot');
+  if (rot) rot.style.transform = 'rotate(' + st.ang + 'deg)';
+  $('onroad').textContent = dur(simMin);
+  // הגעה משוערת: מה שנשאר מהדרך, במהירות של נסיעה בלי פקקים
+  const leftMin = (totalM - st.done) / 1000 / PLAN_SPEED_KMH * 60;
+  const eta = simMin >= totalMin ? START_MIN + totalMin : START_MIN + simMin + leftMin;
+  $('etaVal').textContent = simMin === 0 && !playing ? hhmm(START_MIN + totalM / 1000 / PLAN_SPEED_KMH * 60) : hhmm(eta);
+  $('eta').classList.toggle('late', simMin > 0 && eta > START_MIN + totalM / 1000 / PLAN_SPEED_KMH * 60 + 5);
+  if (playing && st.seg !== lastSeg) { $('status').textContent = st.seg.msg; lastSeg = st.seg; }
+}
+
+function frame(t) {
+  if (!playing) return;
+  const dt = last ? (t - last) / 1000 : 0;
+  last = t;
+  simMin = Math.min(totalMin, simMin + dt * totalMin / REAL_SECONDS);
+  render();
+  if (simMin >= totalMin) { finish(); return; }
+  requestAnimationFrame(frame);
+}
+
+function finish() {
+  playing = false;
+  $('play').textContent = '▶ יוצאים לדרך';
+  $('status').textContent = 'גלית הגיעה לעבודה.';
+  const km = (totalM / 1000).toFixed(1);
+  const avg = Math.round(totalM / 1000 / (totalMin / 60));
+  $('sumArr').textContent = hhmm(START_MIN + totalMin);
+  $('sumText').innerHTML = 'הדרך: <b>' + km + ' ק"מ</b>.<br>הנסיעה לקחה <b>' + words(totalMin) + '</b>.<br>' +
+    'המהירות הממוצעת: <b>' + avg + ' קמ"ש</b> בלבד.<br>בלי פקקים, הדרך הייתה לוקחת בערך ' + Math.round(totalM / 1000 / PLAN_SPEED_KMH * 60) + ' דקות.';
+  $('summary').classList.add('show');
+}
+
+function reset() {
+  playing = false; simMin = 0; last = 0; lastSeg = null;
+  $('play').textContent = '▶ יוצאים לדרך';
+  $('summary').classList.remove('show');
+  $('status').textContent = 'לחצו על "יוצאים לדרך" כדי לנסוע עם גלית.';
+  render(); fit();
+}
+
+$('play').addEventListener('click', () => {
+  if (simMin >= totalMin) reset();
+  playing = !playing;
+  $('play').textContent = playing ? '⏸ עצירה' : '▶ להמשיך';
+  if (playing) { last = 0; lastSeg = null; requestAnimationFrame(frame); }
+  else $('status').textContent = 'הנסיעה בהפסקה. לחצו "להמשיך".';
+});
+$('reset').addEventListener('click', reset);
+$('again').addEventListener('click', () => { reset(); $('play').click(); });
+window.addEventListener('resize', () => { if (!playing) fit(); });
+
+render();
+</script>
+</body>
+</html>
