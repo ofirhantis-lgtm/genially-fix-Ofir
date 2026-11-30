@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משימת חלל ביתית — בונים ומשגרים טיל נייר</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --panel2: #334155; --line: #475569;
+    --ink: #f1f5f9; --soft: #cbd5e1; --muted: #94a3b8;
+    --orange: #f97316; --yellow: #facc15; --green: #22c55e; --red: #dc2626; --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif;
+    min-height: 100vh; overflow-x: hidden; padding-bottom: 60px;
+  }
+  /* רקע של כוכבים */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .2;
+    background-image: radial-gradient(white 1px, transparent 1px); background-size: 40px 40px;
+  }
+  svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  header {
+    position: relative; text-align: center; padding: 48px 16px 32px;
+    background: linear-gradient(to bottom, #312e81, var(--bg));
+    border-bottom: 4px solid var(--orange); box-shadow: 0 10px 30px rgba(249,115,22,.2);
+  }
+  .badge {
+    display: inline-flex; background: var(--orange); color: #fff; border-radius: 50%;
+    padding: 12px; font-size: 48px; margin-bottom: 16px; animation: bounce 1s infinite;
+    box-shadow: 0 8px 20px rgba(0,0,0,.35);
+  }
+  @keyframes bounce { 0%,100% { transform: translateY(-20%); animation-timing-function: cubic-bezier(.8,0,1,1); } 50% { transform: none; animation-timing-function: cubic-bezier(0,0,.2,1); } }
+  h1 {
+    margin: 0 0 14px; font-size: clamp(34px, 8vw, 60px); font-weight: 900;
+    background: linear-gradient(to left, #fb923c, #fde047); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { margin: 0 auto; max-width: 680px; font-size: clamp(19px, 3.6vw, 24px); color: #bfdbfe; font-weight: 600; line-height: 1.5; }
+  .sub small { display: block; font-size: clamp(14px, 2.4vw, 18px); opacity: .8; margin-top: 8px; font-weight: 400; }
+
+  main { position: relative; z-index: 1; max-width: 900px; margin: 32px auto 0; padding: 0 16px; display: grid; gap: 48px; }
+  section.box { background: rgba(30,41,59,.6); border: 1px solid var(--panel2); border-radius: 24px; padding: clamp(18px, 4vw, 32px); }
+  .sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--panel2); color: var(--yellow); }
+  .sec-head svg { font-size: 30px; }
+  h2 { margin: 0; font-size: clamp(22px, 4vw, 30px); font-weight: 800; }
+  .note { margin: 0 0 14px; color: var(--soft); }
+
+  .checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .item {
+    font: inherit; color: var(--ink); text-align: right; cursor: pointer;
+    display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px;
+    background: rgba(51,65,85,.5); border: 1px solid #475569; transition: background .3s, border-color .3s;
+  }
+  .item:hover { background: #334155; }
+  .item .mark { font-size: 28px; color: var(--muted); transition: transform .3s; display: inline-flex; }
+  .item .emo { font-size: 24px; margin-left: 4px; }
+  .item .txt { font-size: 18px; color: #e2e8f0; line-height: 1.4; }
+  .item.on { background: rgba(20,83,45,.4); border-color: rgba(34,197,94,.5); }
+  .item.on .mark { color: #4ade80; transform: scale(1.1); }
+  .item.on .txt { color: #dcfce7; text-decoration: line-through; text-decoration-color: rgba(34,197,94,.5); }
+
+  .title-line { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 30px; }
+  .title-line i { display: block; width: 48px; height: 4px; border-radius: 4px; background: var(--orange); }
+  .title-line h2 { color: var(--ink); text-align: center; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .col { border-radius: 24px; padding: 22px 22px 26px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .col.engine { background: linear-gradient(135deg, rgba(30,58,138,.85), rgba(30,41,59,.9)); border: 1px solid rgba(59,130,246,.35); }
+  .col.ship { background: linear-gradient(135deg, rgba(124,45,18,.85), rgba(30,41,59,.9)); border: 1px solid rgba(249,115,22,.35); }
+  .col h3 { margin: 0 0 18px; padding-bottom: 12px; font-size: clamp(20px, 3.4vw, 24px); font-weight: 800; }
+  .engine h3 { color: #93c5fd; border-bottom: 1px solid rgba(59,130,246,.5); }
+  .ship h3 { color: #fdba74; border-bottom: 1px solid rgba(249,115,22,.5); }
+  .step { display: flex; gap: 12px; margin-bottom: 20px; }
+  .step:last-child { margin-bottom: 0; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #fff; margin-top: 2px; }
+  .engine .num { background: #2563eb; } .ship .num { background: #ea580c; }
+  .step b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .step p { margin: 0; color: var(--soft); line-height: 1.55; font-size: 16px; }
+  .step .warn-y { display: block; color: var(--yellow); font-weight: 700; font-size: 14px; margin-top: 4px; }
+  .alert { display: flex; gap: 10px; margin: 0 0 20px; padding: 14px; border-radius: 12px; background: rgba(127,29,29,.35); border: 1px solid rgba(239,68,68,.35); }
+  .alert svg { color: #f87171; font-size: 22px; margin-top: 2px; }
+  .alert b { color: #fca5a5; display: block; margin-bottom: 4px; }
+  .alert p { margin: 0; color: var(--soft); font-size: 15px; line-height: 1.5; }
+
+  .launch-box { text-align: center; }
+  .launch-box h2 { color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 22px; }
+  .launch-box h2 svg { color: var(--yellow); fill: var(--yellow); }
+  .proc { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; }
+  .proc div { background: var(--panel2); padding: 12px 16px; border-radius: 10px; max-width: 210px; text-align: right; line-height: 1.5; font-size: 16px; border-right: 4px solid; }
+  .proc .g { border-color: var(--green); } .proc .y { border-color: var(--yellow); } .proc .r { border-color: #ef4444; }
+  .pad { position: relative; height: 240px; border-radius: 16px; background: var(--bg); border: 1px solid var(--panel2); overflow: hidden; display: grid; place-items: center; }
+  .go {
+    font: inherit; font-size: clamp(20px, 3.6vw, 24px); font-weight: 800; color: #fff; cursor: pointer;
+    background: var(--red); border: 0; border-radius: 999px; padding: 18px 40px;
+    box-shadow: 0 8px 0 #991b1b, 0 14px 30px rgba(220,38,38,.35); transition: transform .1s, box-shadow .1s;
+  }
+  .go:hover { background: #ef4444; }
+  .go:active { transform: translateY(6px); box-shadow: 0 2px 0 #991b1b; }
+  .count { font-size: 110px; font-weight: 900; color: #fff; animation: pop 1s ease-out; }
+  @keyframes pop { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .rocket { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; animation: fly 2.6s ease-in forwards; }
+  .rocket .body { width: 26px; height: 64px; background: #f1f5f9; border-radius: 13px 13px 4px 4px; position: relative; }
+  .rocket .body::before { content: ""; position: absolute; top: -18px; left: 0; border: 13px solid transparent; border-bottom: 18px solid var(--orange); border-top: 0; }
+  .rocket .body::after { content: ""; position: absolute; top: 18px; left: 7px; width: 12px; height: 12px; border-radius: 50%; background: #38bdf8; }
+  .rocket .fins { width: 46px; height: 14px; margin-top: -14px; background: linear-gradient(90deg, var(--orange) 0 10px, transparent 10px 36px, var(--orange) 36px); clip-path: polygon(0 100%, 10px 0, 36px 0, 100% 100%); }
+  .rocket .flame { width: 16px; height: 46px; border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%; background: linear-gradient(#fde047, #f97316 55%, transparent); animation: flicker .12s infinite alternate; }
+  @keyframes flicker { from { transform: scaleY(.85); } to { transform: scaleY(1.15); } }
+  @keyframes fly { from { bottom: -10px; } to { bottom: 340px; } }
+  .real { margin: 18px 0 0; font-size: clamp(17px, 2.8vw, 20px); font-weight: 700; color: var(--soft); }
+
+  .bonus { position: relative; overflow: hidden; border-radius: 24px; padding: clamp(18px, 4vw, 30px); background: linear-gradient(to left, #581c87, #312e81); border: 1px solid rgba(168,85,247,.5); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .bonus::before { content: ""; position: absolute; top: -40px; left: -40px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.06); }
+  .bonus .sec-head { color: #fff; border: 0; padding: 0; margin-bottom: 16px; }
+  .bonus .sec-head svg { color: #d8b4fe; }
+  .bonus .inner { background: rgba(0,0,0,.2); border-radius: 14px; padding: 18px; font-size: clamp(17px, 2.8vw, 19px); line-height: 1.7; color: #f1f5f9; }
+  .bonus .inner p { margin: 0 0 14px; } .bonus .inner p:last-child { margin: 0; }
+  .bonus mark { background: none; color: var(--yellow); font-weight: 800; }
+  footer { text-align: center; color: #64748b; font-size: 14px; margin-top: 40px; position: relative; }
+
+  @media (max-width: 640px) {
+    .checklist, .cols { grid-template-columns: 1fr; }
+    .proc div { max-width: none; width: 100%; }
+    header { padding-top: 34px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></div>
+  <h1>משימת חלל ביתית</h1>
+  <p class="sub">בונים ומשגרים טיל נייר! 🚀
+    <small>דמיינו שאנחנו בונים תחנת חלל בסלון או בחצר. מוכנים לשיגור?</small></p>
+</header>
+
+<main>
+
+  <!-- חלק 1 -->
+  <section class="box">
+    <div class="sec-head"><svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><h2>חלק 1: מחסן הציוד</h2></div>
+    <p class="note">סמנו כל פריט שאספתם:</p>
+    <div class="checklist" id="checklist"></div>
+  </section>
+
+  <!-- חלק 2 -->
+  <section>
+    <div class="title-line"><i></i><h2>חלק 2: הוראות בנייה</h2><i></i></div>
+    <div class="cols">
+      <div class="col engine">
+        <h3>1. בניית כן השיגור (המנוע)</h3>
+        <div class="step"><span class="num">1</span><div><b>חיבור הצינור</b><p>הכניסו קצה אחד של הצינור לפיית הבקבוק הריק.</p></div></div>
+        <div class="alert"><svg class="i" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div><b>איטום קריטי!</b><p>עטפו המון נייר דבק סביב החיבור. זה חייב להיות אטום לגמרי כדי שהאוויר לא יברח!</p></div></div>
+        <div class="step"><span class="num">2</span><div><b>עמדת שיגור</b><p>הניחו את הבקבוק על הרצפה. כוונו את הקצה החופשי לשמיים (אפשר להשעין על כיסא).</p></div></div>
+      </div>
+      <div class="col ship">
+        <h3>2. בניית החללית (הטיל)</h3>
+        <div class="step"><span class="num">1</span><div><b>גוף הטיל</b><p>גלגלו דף נייר סביב הצינור (לא הדוק מדי!) והדביקו לאורך הגליל.</p></div></div>
+        <div class="step"><span class="num">2</span><div><b>החרטום (השפיץ) 🚀</b><p>צרו קונוס מעיגול נייר גזור. הדביקו לראש הגליל.<span class="warn-y">חשוב: ודאו שאין חור למעלה!</span></p></div></div>
+        <div class="step"><span class="num">3</span><div><b>כנפיים</b><p>גזרו 3-4 משולשים מנייר עבה והדביקו בתחתית לייצוב.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- חלק 3 -->
+  <section class="box launch-box">
+    <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>חלק 3: נוהל השיגור!<svg class="i" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></h2>
+    <div class="proc">
+      <div class="g"><b>1. יציאה לשטח:</b> צאו לחצר או למקום פתוח.</div>
+      <div class="y"><b>2. הטענה:</b> השחילו את הטיל על הצינור.</div>
+      <div class="r"><b>3. דריכה:</b> ודאו שהבקבוק נפוח באוויר.</div>
+    </div>
+    <div class="pad" id="pad"></div>
+    <p class="real">השיטה האמיתית: קפצו הכי חזק בשתי רגליים על הבקבוק!</p>
+  </section>
+
+  <!-- בונוס -->
+  <section class="bonus">
+    <div class="sec-head"><svg class="i" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><h2>תיבת בונוס: מה קרה כאן?</h2></div>
+    <div class="inner">
+      <p>כשקפצתם, <mark>דחסתם</mark> את האוויר בבקבוק. לאוויר לא היה לאן ללכת חוץ מאשר דרך הצינור ישר לתוך הטיל.</p>
+      <p>האוויר פגע בחרטום (בשפיץ) מבפנים בלחץ עצום ודחף את הטיל למעלה במהירות! זה בדיוק כמו שטילים אמיתיים עובדים – רק שבמקום אוויר דחוס, הם משתמשים בגזים שנוצרים משריפת דלק.</p>
+    </div>
+  </section>
+
+</main>
+<footer>© נוצר עבור אסטרונאוטים צעירים</footer>
+
+<script>
+  // רשימת הציוד — אפשר לשנות כאן
+  const ITEMS = [
+    ['🥤', 'המנוע: בקבוק פלסטיק ריק (1.5 או 2 ליטר)'],
+    ['🌀', 'מערכת השיגור: צינור גמיש או קשיות מחוברות'],
+    ['📄', 'הטיל: דפי A4 רגילים'],
+    ['✂️', 'כלי עבודה: נייר דבק (סלוטייפ) ומספריים'],
+    ['🎨', 'לקישוט: טושים ומדבקות (רשות)'],
+  ];
+  const CIRCLE = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>';
+  const CHECK = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+  const list = document.getElementById('checklist');
+  ITEMS.forEach(([emo, text]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'item';
+    b.innerHTML = `<span class="mark">${CIRCLE}</span><span><span class="emo">${emo}</span><span class="txt">${text}</span></span>`;
+    b.addEventListener('click', () => {
+      const on = b.classList.toggle('on');
+      b.querySelector('.mark').innerHTML = on ? CHECK : CIRCLE;
+      b.setAttribute('aria-pressed', on);
+    });
+    list.appendChild(b);
+  });
+
+  // השיגור: ספירה לאחור 3-2-1 ואז טיל ממריא
+  const pad = document.getElementById('pad');
+  function idle() {
+    pad.innerHTML = '<button type="button" class="go" id="go">לחץ לשיגור! 💥</button>';
+    document.getElementById('go').addEventListener('click', launch);
+  }
+  function launch() {
+    let n = 3;
+    const tick = () => {
+      if (n > 0) { pad.innerHTML = `<div class="count">${n}</div>`; n--; setTimeout(tick, 1000); }
+      else {
+        pad.innerHTML = '<div class="rocket"><div class="body"></div><div class="fins"></div><div class="flame"></div></div>';
+        setTimeout(idle, 3000);
+      }
+    };
+    tick();
+  }
+  idle();
+</script>
+</body>
+</html>

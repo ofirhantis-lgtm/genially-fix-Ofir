@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אלופי הנובל — חידון הישראלים ששינו את העולם</title>
+<style>
+  :root {
+    --blue900: #1e3a8a; --blue600: #2563eb; --blue700: #1d4ed8; --blue100: #dbeafe; --blue50: #eff6ff; --blue200: #bfdbfe;
+    --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb;
+    --good: #15803d; --good-bg: #f0fdf4; --good-line: #22c55e;
+    --bad: #b91c1c; --bad-bg: #fef2f2; --bad-line: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: linear-gradient(135deg, var(--blue50), var(--blue100));
+    color: var(--ink); font-family: "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif;
+  }
+  svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .wrap { width: min(100%, 640px); }
+  .card { background: #fff; border-radius: 24px; box-shadow: 0 12px 30px rgba(30,58,138,.12); overflow: hidden; }
+  .fade { animation: up .45s ease-out; }
+  @keyframes up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  /* מסך פתיחה */
+  .start { max-width: 440px; margin: 0 auto; border: 4px solid var(--blue200); padding: 32px; text-align: center; }
+  .trophy { display: inline-flex; background: #fef9c3; color: #eab308; border-radius: 50%; padding: 24px; font-size: 64px; box-shadow: inset 0 2px 6px rgba(0,0,0,.08); margin-bottom: 22px; }
+  h1 { margin: 0 0 8px; font-size: clamp(32px, 7vw, 40px); font-weight: 900; color: var(--blue900); }
+  .tag { margin: 0 0 28px; font-size: 18px; color: var(--blue600); font-weight: 600; }
+  .rules { background: var(--blue50); border-radius: 12px; padding: 16px; margin-bottom: 28px; text-align: right; color: #1e40af; font-size: 15px; }
+  .rules p { margin: 0 0 8px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .rules p:last-child { margin: 0; }
+  .btn {
+    font: inherit; font-size: 20px; font-weight: 800; color: #fff; cursor: pointer;
+    width: 100%; border: 0; border-radius: 12px; padding: 15px 20px; background: var(--blue600);
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 0 6px 14px rgba(37,99,235,.25); transition: background .15s, transform .1s;
+  }
+  .btn:hover { background: var(--blue700); }
+  .btn:active { transform: scale(.98); }
+
+  /* מסך שאלה */
+  .bar { background: #fff; border-radius: 16px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,.05); margin-bottom: 16px; }
+  .qn { background: var(--blue100); color: var(--blue900); font-weight: 800; font-size: 15px; padding: 5px 12px; border-radius: 8px; }
+  .pts { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 20px; color: var(--blue900); }
+  .pts svg { color: #eab308; }
+  .qhead { background: var(--blue50); padding: 24px 22px; text-align: center; }
+  .qicon { display: inline-flex; background: #fff; color: var(--blue600); border-radius: 50%; padding: 10px; font-size: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 12px; }
+  .qhead h2 { margin: 0; font-size: clamp(20px, 4vw, 24px); line-height: 1.45; font-weight: 800; color: var(--ink); }
+  .opts { padding: 20px; display: grid; gap: 12px; }
+  .opt {
+    font: inherit; font-size: 18px; text-align: right; cursor: pointer; color: #374151;
+    background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: border-color .15s, background .15s;
+  }
+  .opt:hover:not(:disabled) { border-color: #93c5fd; background: var(--blue50); }
+  .opt:disabled { cursor: default; }
+  .opt.right { border-color: var(--good-line); background: var(--good-bg); color: var(--good); font-weight: 800; }
+  .opt.wrong { border-color: var(--bad-line); background: var(--bad-bg); color: var(--bad); }
+  .opt.dim { opacity: .5; border-color: transparent; background: #f9fafb; }
+  .opt svg { font-size: 22px; }
+  .fb { margin-top: 16px; padding: 16px 18px; border-radius: 12px; border-right: 6px solid; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+  .fb.ok { background: var(--good-bg); border-color: var(--good-line); }
+  .fb.no { background: var(--bad-bg); border-color: var(--bad-line); }
+  .fb h3 { margin: 0 0 6px; font-size: 19px; font-weight: 800; }
+  .fb.ok h3 { color: var(--good); } .fb.no h3 { color: var(--bad); }
+  .fb p { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 16px; color: #374151; line-height: 1.55; }
+  .fb p svg { color: #3b82f6; margin-top: 3px; }
+  .next { margin-top: 16px; }
+
+  /* מסך סיום */
+  .end { max-width: 440px; margin: 0 auto; border: 4px solid var(--blue200); padding: 32px; text-align: center; }
+  .end h2 { margin: 0 0 14px; font-size: 30px; font-weight: 900; color: var(--ink); }
+  .rank-icon { font-size: 80px; display: inline-flex; margin-bottom: 18px; }
+  .score { font-size: 60px; font-weight: 900; color: var(--blue900); line-height: 1; }
+  .score-lbl { color: var(--muted); font-weight: 700; margin: 6px 0 26px; }
+  .rank { background: #fefce8; border: 2px solid #fef08a; border-radius: 16px; padding: 18px; margin-bottom: 26px; }
+  .rank h3 { margin: 0 0 6px; font-size: 24px; font-weight: 800; }
+  .rank p { margin: 0; color: #4b5563; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+  // השאלות של רונית, מילה במילה, חוץ משני תיקונים עובדתיים (החלטת אופיר):
+  // שאלה 8 — שישה מדענים (לא שלושה), ושאלה 9 — 14 פרסים, נכון לשנת 2025.
+  // answer = התשובה הנכונה; fact = העובדה שמוצגת אחרי התשובה; points = ניקוד.
+  const QUESTIONS = [
+    { cat: 'literature', q: 'מי היה הישראלי הראשון אי פעם שזכה בפרס נובל?', options: ['מנחם בגין', 'ש״י עגנון', 'יצחק רבין', 'דן שכטמן'], answer: 'ש״י עגנון', fact: 'שמואל יוסף עגנון זכה בפרס נובל לספרות בשנת 1966.', points: 10 },
+    { cat: 'chemistry', q: 'עדה יונת היא האישה הישראלית הראשונה (והיחידה בינתיים) שזכתה בפרס. באיזה תחום?', options: ['שלום', 'פיזיקה', 'כימיה', 'כלכלה'], answer: 'כימיה', fact: "פרופ' עדה יונת זכתה ב-2009 על מחקרה פורץ הדרך על מבנה הריבוזום.", points: 10 },
+    { cat: 'peace', q: 'באיזו שנה זכו יצחק רבין ושמעון פרס בפרס נובל לשלום?', options: ['1948', '1967', '1994', '2000'], answer: '1994', fact: 'הם זכו בפרס יחד עם יאסר ערפאת בעקבות הסכמי אוסלו.', points: 15 },
+    { cat: 'economics', q: 'דניאל כהנמן זכה בפרס נובל לכלכלה, אבל הוא בכלל פרופסור ל...', options: ['מתמטיקה', 'פסיכולוגיה', 'היסטוריה', 'ביולוגיה'], answer: 'פסיכולוגיה', fact: 'כהנמן חקר כיצד אנשים מקבלים החלטות כלכליות, לעיתים בצורה לא רציונלית.', points: 20 },
+    { cat: 'chemistry', q: 'דן שכטמן גילה צורה חדשה של גבישים. איך קראו לגילוי שלו?', options: ['גבישים נוזליים', 'קוואזי-גבישים', 'יהלומי נצח', 'גבישי הקסם'], answer: 'קוואזי-גבישים', fact: 'בהתחלה המדענים לעגו לו ואמרו שזה לא ייתכן, אך בסוף הוא צדק וזכה בפרס ב-2011!', points: 20 },
+    { cat: 'peace', q: 'מנחם בגין זכה בפרס נובל לשלום בשנת 1978. עם איזו מדינה הוא חתם על הסכם שלום?', options: ['ירדן', 'סוריה', 'לבנון', 'מצרים'], answer: 'מצרים', fact: 'זה היה הסכם השלום הראשון של ישראל עם מדינה ערבית.', points: 10 },
+    { cat: 'economics', q: "מי מהבאים זכה בפרס נובל לכלכלה על שימוש ב'תורת המשחקים'?", options: ['ישראל אומן', "אהרון צ'חנובר", 'מיכאל לויט', 'אברהם הרשקו'], answer: 'ישראל אומן', fact: "פרופ' ישראל אומן זכה בפרס בשנת 2005.", points: 20 },
+    { cat: 'chemistry', q: 'בעשור אחד (2004-2013) זכו שישה מדענים ישראלים בפרס נובל לכימיה. מי <b>אינו</b> אחד מהם?', options: ['אברהם הרשקו', "אהרון צ'חנובר", 'עמוס עוז', 'אריה ורשל'], answer: 'עמוס עוז', fact: 'עמוס עוז הוא סופר מפורסם, אך לא זכה בפרס נובל.', points: 15 },
+    { cat: 'general', q: 'כמה פרסי נובל בסך הכל יש לישראלים (נכון לשנת 2025)?', options: ['5', '8', '14', '50'], answer: '14', fact: 'ישראל נחשבת למעצמת פרסי נובל ביחס לגודל האוכלוסייה שלה!', points: 25 },
+    { cat: 'chemistry', q: 'מיכאל לויט ואריה ורשל זכו בפרס לכימיה בשנת 2013. מה היה מיוחד במחקר שלהם?', options: ['הם המציאו דלק חדש', 'הם שילבו מחשב בכימיה', 'הם גילו כוכב חדש', 'הם חקרו דינוזאורים'], answer: 'הם שילבו מחשב בכימיה', fact: 'הם פיתחו מודלים ממוחשבים להבנת מערכות כימיות מורכבות.', points: 20 },
+  ];
+
+  const svg = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+  const ICON = {
+    trophy: svg('<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>'),
+    star: svg('<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>'),
+    book: svg('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
+    award: svg('<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>'),
+    flask: svg('<path d="M10 2v7.53a2 2 0 0 1-.21.9L4.72 20.55A1 1 0 0 0 5.62 22h12.76a1 1 0 0 0 .9-1.45l-5.07-10.12a2 2 0 0 1-.21-.9V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>'),
+    hand: svg('<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>'),
+    trend: svg('<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'),
+    check: svg('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>'),
+    x: svg('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'),
+    info: svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
+    arrow: svg('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),
+    crown: svg('<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>'),
+  };
+  const CAT = { literature: 'book', chemistry: 'flask', peace: 'hand', economics: 'trend', general: 'award' };
+
+  const app = document.getElementById('app');
+  let i = 0, score = 0;
+
+  function start() {
+    app.innerHTML = `
+      <div class="card start fade">
+        <div class="trophy">${ICON.trophy}</div>
+        <h1>אלופי הנובל</h1>
+        <p class="tag">חידון הישראלים ששינו את העולם</p>
+        <div class="rules">
+          <p>${ICON.star} צברו נקודות על תשובות נכונות</p>
+          <p>${ICON.book} למדו עובדות חדשות ומפתיעות</p>
+          <p>${ICON.award} הגיעו לדרגת "גאון הדור"</p>
+        </div>
+        <button class="btn" id="go">התחל משחק!</button>
+      </div>`;
+    document.getElementById('go').onclick = () => { i = 0; score = 0; ask(); };
+  }
+
+  function ask() {
+    const Q = QUESTIONS[i];
+    app.innerHTML = `
+      <div class="bar"><span class="qn">שאלה ${i + 1}/${QUESTIONS.length}</span><span class="pts">${score} ${ICON.trophy}</span></div>
+      <div class="card fade">
+        <div class="qhead"><div class="qicon">${ICON[CAT[Q.cat]]}</div><h2>${Q.q}</h2></div>
+        <div class="opts">${Q.options.map(o => `<button class="opt"><span>${o}</span></button>`).join('')}</div>
+      </div>
+      <div id="after"></div>`;
+    app.querySelectorAll('.opt').forEach(b => b.onclick = () => choose(b));
+  }
+
+  function choose(btn) {
+    const Q = QUESTIONS[i];
+    const picked = btn.textContent;
+    const ok = picked === Q.answer;
+    if (ok) score += Q.points;
+    app.querySelector('.pts').innerHTML = `${score} ${ICON.trophy}`;
+    app.querySelectorAll('.opt').forEach(b => {
+      b.disabled = true;
+      const t = b.textContent;
+      if (t === Q.answer) { b.classList.add('right'); b.insertAdjacentHTML('beforeend', ICON.check); }
+      else if (b === btn) { b.classList.add('wrong'); b.insertAdjacentHTML('beforeend', ICON.x); }
+      else b.classList.add('dim');
+    });
+    const last = i === QUESTIONS.length - 1;
+    document.getElementById('after').innerHTML = `
+      <div class="fb ${ok ? 'ok' : 'no'} fade">
+        <h3>${ok ? 'תשובה נכונה! כל הכבוד!' : 'אופס, לא בדיוק...'}</h3>
+        <p>${ICON.info}<span>${Q.fact}</span></p>
+      </div>
+      <button class="btn next fade" id="next">לשאלה הבאה ${ICON.arrow}</button>`;
+    document.getElementById('next').onclick = () => { if (last) end(); else { i++; ask(); } };
+  }
+
+  function end() {
+    const max = QUESTIONS.reduce((s, q) => s + q.points, 0);
+    const pct = score / max * 100;
+    const r = pct === 100 ? { t: 'גאון הדור!', m: 'מושלם! אתה מוכן לקבל את הפרס בעצמך.', ic: 'crown', c: '#eab308' }
+      : pct >= 80 ? { t: 'פרופסור לעתיד', m: 'ידע מרשים ביותר!', ic: 'trophy', c: '#3b82f6' }
+      : pct >= 50 ? { t: 'חוקר צעיר', m: 'יפה מאוד, יש לך ידע בסיסי טוב.', ic: 'star', c: '#a855f7' }
+      : { t: 'מתחילים ללמוד', m: 'לא נורא, תמיד אפשר לנסות שוב וללמוד!', ic: 'book', c: '#6b7280' };
+    app.innerHTML = `
+      <div class="card end fade">
+        <h2>המשחק הסתיים!</h2>
+        <div class="rank-icon" style="color:${r.c}">${ICON[r.ic]}</div>
+        <div class="score">${score}</div>
+        <div class="score-lbl">נקודות</div>
+        <div class="rank"><h3 style="color:${r.c}">${r.t}</h3><p>${r.m}</p></div>
+        <button class="btn" id="again">שחק שוב</button>
+      </div>`;
+    document.getElementById('again').onclick = () => { i = 0; score = 0; ask(); };
+  }
+
+  start();
+</script>
+</body>
+</html>
