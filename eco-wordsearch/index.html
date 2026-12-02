@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משחק תפזורת — אקולוגיה</title>
+<style>
+  :root {
+    --bg: #eef6e9;
+    --ink: #1f3b2a;
+    --muted: #5b7a64;
+    --green: #2f8f4e;
+    --green-dark: #1f6b38;
+    --board: #ffffff;
+    --line: #cfe3c6;
+    --select: #ffd86b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif;
+    display: flex; flex-direction: column; min-height: 100vh;
+    padding: clamp(6px, 1.6vw, 16px); gap: clamp(6px, 1.2vw, 12px);
+    -webkit-user-select: none; user-select: none;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  header > div:first-child { flex: 1 1 320px; }
+  h1 { margin: 0; font-size: clamp(17px, min(3.4vw, 6vh), 30px); color: var(--green-dark); }
+  .how { margin: 2px 0 0; font-size: clamp(12px, min(2vw, 3.6vh), 17px); color: var(--muted); }
+  .stats { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    background: #fff; border: 1.5px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; font-size: clamp(12px, min(1.9vw, 3.6vh), 16px); font-weight: 600; white-space: nowrap;
+  }
+  .btn {
+    font: inherit; font-size: clamp(12px, min(1.9vw, 3.6vh), 16px); font-weight: 700;
+    background: var(--green); color: #fff; border: 0; border-radius: 999px;
+    padding: 6px 16px; cursor: pointer;
+  }
+  .btn:hover { background: var(--green-dark); }
+  .sound { font: inherit; cursor: pointer; padding: 3px 10px; line-height: 1.2; }
+  .sound[aria-pressed="false"] { opacity: .55; }
+  .levels { display: inline-flex; background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: 2px; }
+  .lv {
+    font: inherit; font-size: clamp(12px, min(1.9vw, 3.6vh), 16px); font-weight: 700;
+    background: transparent; color: var(--green-dark); border: 0; border-radius: 999px;
+    padding: 3px 12px; cursor: pointer;
+  }
+  .lv[aria-pressed="true"] { background: var(--green); color: #fff; }
+  .lv:focus-visible { outline: 3px solid var(--select); outline-offset: 1px; }
+  .btn:focus-visible { outline: 3px solid var(--select); outline-offset: 2px; }
+
+  main {
+    flex: 1; min-height: 0; height: 0;
+    display: flex; gap: clamp(10px, 2.4vw, 28px);
+    align-items: center; justify-content: center;
+  }
+  .gridwrap {
+    flex: 1; align-self: stretch; min-width: 0; min-height: 0;
+    container-type: size; display: flex; align-items: center; justify-content: center;
+  }
+  .grid {
+    --n: 10;
+    width: min(100cqw, 100cqh);
+    aspect-ratio: 1;
+    display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr);
+    background: var(--board); border: 3px solid var(--green); border-radius: 14px;
+    padding: clamp(3px, .8vw, 8px); gap: 2px;
+    touch-action: none; cursor: pointer;
+  }
+  .c {
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: calc(min(100cqw, 100cqh) / 10 * .48);
+    border-radius: 8px; color: var(--ink);
+    transition: background .12s;
+  }
+  .c.sel { background: var(--select); }
+  .c.start { outline: 3px solid var(--select); outline-offset: -3px; }
+
+  .words {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(2, auto); gap: clamp(4px, 1vw, 10px) clamp(10px, 2vw, 22px);
+    align-content: center;
+  }
+  .words li {
+    font-size: clamp(13px, min(2.6vw, 4.4vh), 24px); font-weight: 700;
+    padding: 2px 12px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line);
+    text-align: center; white-space: nowrap;
+  }
+  .words li.found { opacity: .3; }
+
+  .done {
+    position: fixed; inset: 0; background: rgba(20, 50, 30, .45);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .done.show { display: flex; }
+  .done .card {
+    background: #fff; border-radius: 18px; padding: clamp(18px, 4vw, 34px);
+    text-align: center; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  .done h2 { margin: 0 0 8px; color: var(--green-dark); font-size: clamp(24px, 5vw, 34px); }
+  .done p.big { font-size: clamp(22px, 4.4vw, 30px); font-weight: 800; color: var(--green-dark); margin-bottom: 4px; }
+  .done p { margin: 0 0 16px; font-size: clamp(16px, 2.8vw, 20px); }
+
+  /* phone held upright: grid on top, words below */
+  @media (max-aspect-ratio: 1/1) {
+    main { flex-direction: column; justify-content: flex-start; }
+    .gridwrap { flex: 0 1 calc(100vw - 16px); width: 100%; }
+    .words { grid-template-columns: repeat(3, auto); }
+    .words li { font-size: clamp(14px, 4vw, 18px); padding: 2px 8px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>משחק תפזורת</h1>
+    <p class="how">מצאו בתפזורת את כל המילים מהרשימה: גררו מהאות הראשונה של המילה עד האות האחרונה.</p>
+  </div>
+  <div class="stats">
+    <span class="levels" id="levels" role="group" aria-label="דרגת קושי"></span>
+    <button class="pill sound" id="sound" aria-pressed="true" title="צלילים">🔊</button>
+  </div>
+</header>
+
+<main>
+  <div class="gridwrap"><div class="grid" id="grid" role="grid" aria-label="לוח התפזורת"></div></div>
+  <ul class="words" id="words" aria-label="המילים שצריך למצוא"></ul>
+</main>
+
+<div class="done" id="done">
+  <div class="card">
+    <h2 id="doneMsg"></h2>
+    <p id="doneScore" class="big"></p>
+    <p id="doneTime"></p>
+    <button class="btn" id="again2">שחקו שוב</button>
+  </div>
+</div>
+
+<script>
+// המשחק "אקולוגיה" של רונית (מחולל המשחקים של clap), עם אותם כללים.
+// המילים — מילה במילה מהמשחק המקורי. אפשר לשנות כאן.
+const WORDS = ["מחזור", "מתכלה", "קיימות", "התפלה", "אקלים", "בצורת",
+               "זיהום", "סביבה", "משאבים", "אנרגיה", "התחממות", "פסולת"];
+const N = 10;   // לוח 10×10
+// צבעי הסימון של המקור, לפי סדר המציאה
+const COLORS = ["#fd4141", "#f29400", "#788bc2", "#c278b8", "#c2787d", "#fbf25e", "#91be68", "#ff10c4", "#10f7ff"];
+// בלוח, כמו במקור, אותיות סופיות מוצגות כאותיות רגילות (ם→מ וכו'),
+// והמשבצות הריקות מתמלאות באותיות א–ת בלי סופיות.
+const FILL = "אבגדהוזחטיכלמנסעפצקרשת";
+const plain = w => w.replace(/ך/g, "כ").replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ף/g, "פ").replace(/ץ/g, "צ");
+// שלוש דרגות, כמו במקור. העמודה 0 היא הימנית, [שורה, עמודה].
+// קל: שורה מימין לשמאל, טור מלמעלה למטה. בינוני: + אלכסון יורד שמאלה, אלכסון עולה שמאלה.
+// קשה: + אלכסון יורד ימינה, טור מלמטה למעלה.
+const LEVELS = [
+  { name: "קל",     dirs: [[0, 1], [1, 0]] },
+  { name: "בינוני", dirs: [[0, 1], [1, 0], [1, 1], [-1, 1]] },
+  { name: "קשה",    dirs: [[0, 1], [1, 0], [1, 1], [-1, 1], [1, -1], [-1, 0]] },
+];
+let level = 1;   // ברירת המחדל במקור: בינוני. הבחירה נשמרת למשחק הבא, כמו במקור.
+try { const v = localStorage.getItem("eco-ws-level"); if (v === "0" || v === "1" || v === "2") level = +v; } catch (e) {}
+
+// הודעת הסיום לפי הציון — הטקסטים של המקור
+const MESSAGES = [
+  [96, 100, ["מְצוּיָן", "מְעוּלֶה"]],
+  [90, 95, ["טוֹב מְאוֹד", "יָפֶה מְאוֹד"]],
+  [80, 89, ["יָפֶה", "טוֹב"]],
+  [76, 79, ["כִּמְעַט טוֹב"]],
+  [68, 75, ["בואו ננסה עוד פעם"]],
+  [50, 67, ["בפעם הבאה בטוח תצליחו"]],
+  [0, 49, ["כדאי לחזור על החומר"]],
+];
+
+const gridEl = document.getElementById("grid");
+const wordsEl = document.getElementById("words");
+const doneEl = document.getElementById("done");
+
+let letters, found, cells, startTime, mistakes, colorNum, over;
+
+// --- צלילים (נוצרים בדפדפן, בלי קבצים) ---
+let soundOn = true, audio = null;
+try { soundOn = localStorage.getItem("eco-ws-sound") !== "off"; } catch (e) {}
+function tone(freq, at, dur, vol) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = "triangle"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(at); o.stop(at + dur + 0.05);
+}
+function play(notes) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const t = audio.currentTime + 0.02;
+    notes.forEach(([f, d, len]) => tone(f, t + d, len || 0.25, 0.25));
+  } catch (e) {}
+}
+const soundGood = () => play([[660, 0], [990, 0.09, 0.3]]);
+const soundFinish = () => play([[523, 0, .2], [659, .15, .2], [784, .3, .2], [1047, .45, .6]]);
+
+// כמה פעמים מילה מופיעה בלוח, בכל שמונת הכיוונים
+function countIn(g, w) {
+  let n = 0;
+  for (let r = 0; r < N; r++)
+    for (let c = 0; c < N; c++)
+      for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]]) {
+        let ok = true;
+        for (let i = 0; i < w.length && ok; i++) {
+          const rr = r + dr * i, cc = c + dc * i;
+          ok = rr >= 0 && rr < N && cc >= 0 && cc < N && g[rr][cc] === w[i];
+        }
+        if (ok) n++;
+      }
+  return n;
+}
+
+function build() {
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const g = Array.from({ length: N }, () => Array(N).fill(""));
+    let ok = true;
+    for (const word of WORDS) {
+      const w = plain(word);
+      const byDir = [];
+      for (const [dr, dc] of LEVELS[level].dirs) {
+        const options = [];
+        for (let r = 0; r < N; r++)
+          for (let c = 0; c < N; c++) {
+            const er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1);
+            if (er < 0 || er >= N || ec < 0 || ec >= N) continue;
+            let fits = true, overlap = 0;
+            for (let i = 0; i < w.length; i++) {
+              const ch = g[r + dr * i][c + dc * i];
+              if (ch && ch !== w[i]) { fits = false; break; }
+              if (ch) overlap++;
+            }
+            if (fits && overlap < w.length) options.push({ r, c, dr, dc });
+          }
+        if (options.length) byDir.push(options);
+      }
+      if (!byDir.length) { ok = false; break; }
+      const options = byDir[Math.floor(Math.random() * byDir.length)];   // קודם כיוון אקראי, אחר כך מקום
+      const p = options[Math.floor(Math.random() * options.length)];
+      for (let i = 0; i < w.length; i++) g[p.r + p.dr * i][p.c + p.dc * i] = w[i];
+    }
+    if (!ok) continue;
+    for (let r = 0; r < N; r++)
+      for (let c = 0; c < N; c++)
+        if (!g[r][c]) g[r][c] = FILL[Math.floor(Math.random() * FILL.length)];
+    // כמו במקור: אם מילה יוצאת בלוח יותר מפעם אחת — בונים לוח חדש
+    if (WORDS.some(w => countIn(g, plain(w)) !== 1)) continue;
+    return g;
+  }
+  throw new Error("לא הצלחתי לבנות תפזורת");
+}
+
+function start() {
+  letters = build().flat();
+  found = new Set();
+  mistakes = 0;
+  colorNum = 0;
+  over = false;
+  gridEl.innerHTML = "";
+  cells = letters.map((ch, i) => {
+    const d = document.createElement("div");
+    d.className = "c";
+    d.textContent = ch;
+    d.dataset.i = i;
+    gridEl.appendChild(d);
+    return d;
+  });
+  wordsEl.innerHTML = "";
+  WORDS.forEach(w => {
+    const li = document.createElement("li");
+    li.textContent = w;
+    li.id = "w-" + w;
+    wordsEl.appendChild(li);
+  });
+  doneEl.classList.remove("show");
+  startTime = Date.now();
+}
+
+// --- בחירה בגרירה ---
+let anchor = null, dragging = false, current = [];
+
+function cellAt(x, y) {
+  const el = document.elementFromPoint(x, y);
+  return el && el.classList.contains("c") ? +el.dataset.i : null;
+}
+function line(a, b) {
+  const ar = Math.floor(a / N), ac = a % N, br = Math.floor(b / N), bc = b % N;
+  const dr = Math.sign(br - ar), dc = Math.sign(bc - ac);
+  if (dr !== 0 && dc !== 0 && Math.abs(br - ar) !== Math.abs(bc - ac)) return null;
+  const len = Math.max(Math.abs(br - ar), Math.abs(bc - ac)) + 1;
+  return Array.from({ length: len }, (_, i) => (ar + dr * i) * N + (ac + dc * i));
+}
+function paint(list) {
+  current.forEach(i => cells[i].classList.remove("sel"));
+  current = list || [];
+  current.forEach(i => cells[i].classList.add("sel"));
+}
+// הבדיקה כמו במקור: המילה צריכה להופיע בתוך הקטע שנבחר (בכל כיוון),
+// ומותר לבחור עד 2 אותיות מיותרות. כל בחירה אחרת, גם לחיצה על אות אחת, נספרת כטעות.
+function check(list) {
+  if (over || !list || !list.length) return;
+  const s = list.map(i => letters[i]).join("");
+  const rev = [...s].reverse().join("");
+  for (const word of WORDS) {
+    if (found.has(word)) continue;
+    const w = plain(word);
+    const plus = s.indexOf(w), minus = rev.indexOf(w);
+    if ((plus > -1 || minus > -1) && s.length - w.length < 3) {
+      const at = plus > -1 ? plus : s.length - minus - w.length;
+      found.add(word);
+      const color = COLORS[colorNum++ % COLORS.length];
+      list.slice(at, at + w.length).forEach(i => { cells[i].style.background = color + "b3"; });
+      document.getElementById("w-" + word).classList.add("found");
+      if (found.size === WORDS.length) finish(); else soundGood();
+      return;
+    }
+  }
+  mistakes++;
+}
+// הציון כמו במקור: 100, פחות 2 נקודות על כל בחירה שאינה מילה (לא פחות מ־0).
+function finish() {
+  over = true;
+  const secs = Math.floor((Date.now() - startTime) / 1000);
+  const score = Math.max(0, 100 - mistakes * 2);
+  const two = v => (v < 10 ? "0" : "") + v;
+  const h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, sec = secs % 60;
+  const time = (h ? two(h) + ":" : "") + two(m) + ":" + two(sec);
+  const opts = MESSAGES.find(([min, max]) => score >= min && score <= max)[2];
+  document.getElementById("doneMsg").textContent = opts[Math.floor(Math.random() * opts.length)];
+  document.getElementById("doneScore").textContent = "הַצִּיּוּן: " + score;
+  document.getElementById("doneTime").textContent = "הַזְּמַן: " + time;
+  soundFinish();
+  setTimeout(() => doneEl.classList.add("show"), 500);
+}
+
+gridEl.addEventListener("pointerdown", e => {
+  const i = cellAt(e.clientX, e.clientY);
+  if (i === null) return;
+  e.preventDefault();
+  gridEl.setPointerCapture(e.pointerId);
+  anchor = i; dragging = true;
+  paint([i]);
+});
+gridEl.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const i = cellAt(e.clientX, e.clientY);
+  if (i === null) return;
+  const l = line(anchor, i);
+  if (l) paint(l);
+});
+gridEl.addEventListener("pointerup", () => {
+  if (!dragging) return;
+  dragging = false;
+  check(current);
+  paint([]);
+});
+gridEl.addEventListener("pointercancel", () => { dragging = false; paint([]); });
+
+const levelsEl = document.getElementById("levels");
+LEVELS.forEach((L, i) => {
+  const b = document.createElement("button");
+  b.className = "lv"; b.textContent = L.name;
+  b.onclick = () => {        // כמו במקור: החלפת דרגה מתחילה משחק חדש
+    level = i;
+    try { localStorage.setItem("eco-ws-level", i); } catch (e) {}
+    showLevel(); start();
+  };
+  levelsEl.appendChild(b);
+});
+function showLevel() {
+  [...levelsEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === level));
+}
+showLevel();
+const soundBtn = document.getElementById("sound");
+function showSound() {
+  soundBtn.textContent = soundOn ? "🔊" : "🔇";
+  soundBtn.setAttribute("aria-pressed", soundOn);
+  soundBtn.setAttribute("aria-label", soundOn ? "לכבות צלילים" : "להדליק צלילים");
+}
+soundBtn.onclick = () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem("eco-ws-sound", soundOn ? "on" : "off"); } catch (e) {}
+  showSound();
+  if (soundOn) soundGood();
+};
+showSound();
+document.getElementById("again2").onclick = start;
+start();
+</script>
+</body>
+</html>
